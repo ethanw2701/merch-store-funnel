@@ -1,7 +1,7 @@
 # Where do Google Merch Store shoppers drop off?
 **Product analytics on real GA4 e-commerce event data (BigQuery + SQL)**
 
-> Status: planned · Dec 17 – Dec 27, 2026
+> Status: planned · Dec 17 – Dec 26, 2026 · project 1 of 6
 
 ## Context
 The Google Merchandise Store is a real online shop that sells Google-branded products. Google publishes an obfuscated copy of its Google Analytics 4 (GA4) event data as a public BigQuery dataset. Every row is one user event (a page view, a product view, an add-to-cart, a purchase), which is the same kind of raw clickstream a product analyst works with at an e-commerce or consumer-app company.
