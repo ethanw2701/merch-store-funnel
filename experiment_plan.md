@@ -41,7 +41,7 @@ Power: 80%
 
 
 How many users? 1,560 per group (02_funnel.ipynb does the power analysis)
-How long to run the experiment? We will run until we reach the number of users for each group. This could take 24 days (3,120 users ÷ ~130 cart users per day)
+How long to run the experiment? 3 full weeks (3,120 users ÷ ~179 cart users per day ≈ 17.4 days, rounded up to full weeks). By then each group should have at least 1,560 users. We analyze once, at the end.
 
 
 Note: the test results will be simulated.
