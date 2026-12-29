@@ -26,7 +26,7 @@ I chose to test the cart-to-checkout step.
 
 **Why the funnel starts on Nov 26:** before that date, 92% of purchases had no `add_to_cart` event, so the event was not being recorded reliably. Even after it, 24% of purchases are missing one, so the step counts are a lower bound.
 
-![Funnel by device](readout/funnel_by_device.png)
+![Funnel by device](images/funnel_by_device.png)
 
 ## The test
 Full plan: [experiment_plan.md](experiment_plan.md)
@@ -74,7 +74,7 @@ merch-store-funnel/
 ├── dbt/merch_funnel/     # stg_events and sessions models
 ├── notebooks/            # session export, funnel, sample size, A/B test
 ├── experiment/           # simulated test results and the true effect
-├── readout/              # charts
+├── images/               # charts
 └── data/                 # CSV exports (not uploaded to GitHub)
 ```
 
