@@ -1,9 +1,14 @@
 # Can a checkout reminder get more Google Merch Store shoppers to check out?
 **Funnel analysis and A/B test on real GA4 e-commerce data (BigQuery, dbt, Python)**
 
-> Status: in progress. Funnel, test plan and sample size are done; the simulated test and decision memo are next.
->
 > **The A/B test results in this project are simulated.** The funnel, the baseline rate and the traffic numbers come from real shopper data.
+
+## The decision
+**Don't launch the checkout reminder.** In a 3-week simulated test with 3,754 shoppers:
+- **No clear gain in checkouts:** 46.0% of shoppers began checkout with the reminder and 45.4% without. A gap that small could easily be chance.
+- **Fewer people bought:** 19.7% of shoppers purchased with the reminder and 22.9% without, or about 3 fewer buyers per 100 shoppers who added to cart.
+
+**Next step:** find out why fewer shoppers bought when just as many began checkout, then test a revised reminder with more users.
 
 ## The question
 Where do shoppers drop off on the Google Merchandise Store, and does fixing it work?
@@ -43,7 +48,20 @@ Full plan: [experiment_plan.md](experiment_plan.md)
 There is no live site to test on, so the results are generated from the real checkout baseline above, plus purchase rates and order values that are assumptions. The true effect stays hidden until I've made the ship decision, and then I compare my call with the truth.
 
 ## Results
-_To be added: split check, lift with 95% confidence interval, guardrails, decision and the true effect._
+Full analysis: [notebooks/03_ab_test.ipynb](notebooks/03_ab_test.ipynb)
+
+**Data checks passed.** I removed 26 duplicate rows. The split was consistent with 50/50 (1,920 treatment and 1,834 control, p = 0.16), and the test ran the planned 21 days.
+
+| Metric | Control | Treatment | Difference (95% CI) | p-value | Reading |
+|---|---|---|---|---|---|
+| Began checkout (main) | 45.37% | 46.04% | +0.68pp (-2.51 to 3.86) | 0.68 | No lift detected |
+| Purchased (guardrail) | 22.90% | 19.74% | -3.16pp (-5.78 to -0.54) | 0.018 | Got worse |
+| Revenue per user (guardrail) | \$15.36 | \$13.78 | -\$1.58 (-\$3.99 to \$0.82) | 0.20 | Inconclusive |
+
+The ship rule needed a significant positive lift and healthy guardrails. The test had neither, so the decision is not to ship.
+
+### What was the truth?
+I revealed the simulation's true effect only after committing my decision. The reminder really did raise checkout starts by 4.04pp, so my test missed a real effect (a false negative). It also really did lower purchases, by about 1.57pp. Not shipping was still the right call, because the reminder reduced purchases.
 
 ## Repo structure
 ```
@@ -54,9 +72,9 @@ merch-store-funnel/
 ├── data_dictionary.md    # fields used and what they mean
 ├── sql/                  # first exploration queries
 ├── dbt/merch_funnel/     # stg_events and sessions models
-├── notebooks/            # session export, funnel, sample size
-├── experiment/           # simulated test results
-├── readout/              # charts and the decision memo
+├── notebooks/            # session export, funnel, sample size, A/B test
+├── experiment/           # simulated test results and the true effect
+├── readout/              # charts
 └── data/                 # CSV exports (not uploaded to GitHub)
 ```
 
