@@ -1,74 +1,72 @@
-# Where do Google Merch Store shoppers drop off?
-**Product analytics on real GA4 e-commerce event data (BigQuery + SQL)**
+# Can a checkout reminder get more Google Merch Store shoppers to check out?
+**Funnel analysis and A/B test on real GA4 e-commerce data (BigQuery, dbt, Python)**
 
-> Status: planned · Dec 17 – Dec 26, 2026 · project 1 of 6
+> Status: in progress. Funnel, test plan and sample size are done; the simulated test and decision memo are next.
+>
+> **The A/B test results in this project are simulated.** The funnel, the baseline rate and the traffic numbers come from real shopper data.
 
-## Context
-The Google Merchandise Store is a real online shop that sells Google-branded products. Google publishes an obfuscated copy of its Google Analytics 4 (GA4) event data as a public BigQuery dataset. Every row is one user event (a page view, a product view, an add-to-cart, a purchase), which is the same kind of raw clickstream a product analyst works with at an e-commerce or consumer-app company.
+## The question
+Where do shoppers drop off on the Google Merchandise Store, and does fixing it work?
 
-The data covers **Nov 1, 2020 → Jan 31, 2021**, so it includes the holiday shopping peak and the January slowdown.
+An e-commerce team wants more revenue without buying more traffic, so the goal is to get more of the shoppers who already show interest to check out.
 
-## Business objective
-An e-commerce product team wants to grow revenue without buying more traffic. The cheapest lever is **conversion**: getting more of the visitors who already arrive to actually buy.
+## What I found in the funnel
+From 360,129 sessions (Nov 1, 2020 to Jan 31, 2021):
+- About 80% of sessions that view a product never add one to the cart. This is the biggest drop.
+- About 60% of sessions that add to cart never begin checkout.
+- Mobile and desktop look nearly the same, so the test covers all devices.
 
-This project answers:
-1. **Where in the funnel do shoppers drop off?** (session → product view → add to cart → checkout → purchase)
-2. **Who drops off most?** (device, traffic source, country, new vs returning)
-3. **Do shoppers come back?** (weekly cohort retention, and how the holidays change it)
-4. **Where is the most money at stake**, and **what A/B test should the team run first?**
+I chose to test the cart-to-checkout step.
 
-## Data
+![Funnel by device](readout/funnel_by_device.png)
+
+## The test
+Full plan: [experiment_plan.md](experiment_plan.md)
+
 | | |
 |---|---|
-| Source | `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` ([dataset page](https://developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset)) |
-| Grain | One row per event; one daily table per date (`events_YYYYMMDD`) |
-| Key fields | `user_pseudo_id`, `event_name`, `event_timestamp`, `event_params` (nested), `device.category`, `traffic_source.medium`, `geo.country`, `ecommerce.purchase_revenue`, `items` (nested) |
-| Access | Free [BigQuery sandbox](https://cloud.google.com/bigquery/docs/sandbox): no credit card, 1 TB of queries/month |
-| Caveat | Obfuscated: some values are scrambled or redacted, so absolute numbers are illustrative; relative patterns are what matter |
+| **Change** | A "Ready to Checkout (1 Item in Cart)" button under "Add to Cart" |
+| **Control** | The current page |
+| **Hypothesis** | Reminding shoppers about their cart nudges more of them to check out |
+| **Main metric** | Share of users who begin checkout, out of users who add to cart |
+| **Guardrails** | Purchase rate and revenue per user must not get worse |
+| **Who** | Users on any device, entering at their first add to cart, split 50/50 by user |
+| **Baseline** | 43.88% of cart users begin checkout |
+| **Smallest lift to detect** | 5 percentage points (alpha 0.05, power 80%) |
+| **Sample size** | 1,560 users per group, about 3 weeks of traffic |
+| **Ship rule** | Ship only if p < 0.05, the lift is positive and the guardrails hold |
 
-## Approach
-| Step | What | Output |
-|---|---|---|
-| 1 | Set up the BigQuery sandbox + repo; first query (events, users, days) | repo + first query |
-| 2 | Learn the event schema; `UNNEST(event_params)` to pull the session id | `sql/01_explore.sql`, data dictionary |
-| 3 | Build a **sessions table**: one row per session with 0/1 flags for each funnel step | `sql/02_sessions.sql` |
-| 4 | **Funnel**: step-to-step and overall conversion; find the biggest leak | `sql/03_funnel.sql`, funnel chart |
-| 5 | **Segment the funnel** by device, traffic source, country, new vs returning | `sql/04_segments.sql` |
-| 6 | **Cohort retention** by first-visit week + holiday vs January comparison | `sql/05_retention.sql`, heatmap |
-| 7 | **Revenue + products**: revenue per session, AOV, most viewed vs most bought, cart abandonment by item | `sql/06_revenue.sql` |
-| 8 | **Propose an A/B test** on the biggest leak: hypothesis, primary metric, guardrails, randomization unit, power + run time from real baselines | `experiment_proposal.md` |
-| 9 | 1-page readout for a PM + Looker Studio dashboard | `readout/readout.pdf`, dashboard link |
-| 10 | Polish README, resume bullet, pin repo | this README |
+## How the simulation works
+There is no live site to test on, so the results are generated from the real baseline above. The true effect stays hidden until I've made the ship decision, and then I compare my call with the truth.
 
-## Metrics
-- **Primary:** session → purchase conversion rate
-- **Funnel steps:** view-item rate, add-to-cart rate, cart → checkout rate, checkout → purchase rate
-- **Money:** revenue per session, average order value (AOV)
-- **Engagement:** week-N retention by first-visit cohort
-
-## Deliverables
-- SQL files for every step in `sql/`
-- `experiment_proposal.md`: the test I'd run first and why
-- `readout/readout.pdf`: 1-page summary for a product manager
-- Looker Studio dashboard (link + screenshot below)
+## Results
+_To be added: split check, lift with 95% confidence interval, guardrails, decision and the true effect._
 
 ## Repo structure
 ```
 merch-store-funnel/
-├── sql/            # one .sql file per analysis step
-├── notebooks/      # charts built from exported query results
-├── readout/        # 1-page readout + dashboard screenshot
-├── data/           # small CSV exports only (gitignored)
-└── README.md
+├── README.md
+├── experiment_plan.md    # test design, written before any results
+├── original_plan.md      # the broader analysis I may do later
+├── data_dictionary.md    # fields used and what they mean
+├── sql/                  # first exploration queries
+├── dbt/merch_funnel/     # stg_events and sessions models
+├── notebooks/            # session export, funnel, sample size
+├── readout/              # charts and the decision memo
+└── data/                 # CSV exports (not uploaded to GitHub)
 ```
 
-## Results
-_To be filled in as steps are completed._
+## Data
+[Google's public GA4 sample](https://developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset): `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`. One row is one event. I turned events into one row per session, with a 0/1 flag for each funnel step.
 
 ## Limitations
-- Obfuscated sample data: revenue and some identifiers are altered.
-- Only 3 months, heavily affected by the holidays.
-- Observational data: the A/B test is a **proposal**. Funnel gaps show where to look, not what causes them.
+- The test results are simulated, so they show how I design and read a test, not that this button works in real life.
+- The data is obfuscated, so some values are altered.
+- It covers only three months, including the holidays, so the baseline may differ at other times of year.
+- The funnel shows where shoppers leave, not why.
+
+## Later
+This project started as a broader analysis covering weekly retention, revenue by product, and the funnel by traffic source, country, and new vs returning shoppers. I narrowed it to the A/B test first. The full version is saved in [original_plan.md](original_plan.md).
 
 ## Tools
-BigQuery (SQL, `UNNEST`, window functions) · Looker Studio · Python (pandas, matplotlib, statsmodels for power analysis) · Git
+BigQuery SQL, dbt, Python (pandas, statsmodels, matplotlib), Git
